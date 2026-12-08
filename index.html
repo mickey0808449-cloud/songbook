@@ -1602,15 +1602,16 @@ function getKuro(){
     await loadScript("https://cdn.jsdelivr.net/npm/kuroshiro@1.2.0/dist/kuroshiro.min.js");
     await loadScript("https://cdn.jsdelivr.net/npm/kuroshiro-analyzer-kuromoji@1.1.0/dist/kuroshiro-analyzer-kuromoji.min.js");
     const K=window.Kuroshiro.default||window.Kuroshiro, A=window.KuromojiAnalyzer.default||window.KuromojiAnalyzer;
-    const k=new K(); const Real=window.XMLHttpRequest; window.XMLHttpRequest=DictXHR;
-    try{await k.init(new A({dictPath:DICT_URL}))}finally{window.XMLHttpRequest=Real}
-    untoast(); return k;
+    const k=new K(),analyzer=new A({dictPath:DICT_URL}); const Real=window.XMLHttpRequest; window.XMLHttpRequest=DictXHR;
+    try{await k.init(analyzer)}finally{window.XMLHttpRequest=Real}
+    untoast(); return {k,analyzer};
   })().catch(e=>{kuroP=null;toast("日文辭典載入失敗，請檢查網路後再試");throw e});
   return kuroP;
 }
 const furiCache=new Map(), romaCache=new Map();
 // Lyric-specific pronunciation dictionary (overrides kuromoji mistakes on common J-pop readings & digits)
 const JA_READINGS=[
+  ...['を','に','で','が','は','の'].map(particle=>['手'+particle,'て '+particle,[['手','て'],[particle,'']],true]),
   ["絵に描いた","えにかいた",[["絵","え"],["に",""],["描","か"],["いた",""]]],
   ["400円","よんひゃくえん",[["400","よんひゃく"],["円","えん"]]],
   ["100億","ひゃくおく",[["100","ひゃく"],["億","おく"]]],
@@ -1682,7 +1683,8 @@ function splitJaOverrides(line){
     while(pos<s.length){
       let hit=null;
       for(const r of JA_READINGS){
-        if(s.startsWith(r[0],pos)){hit=r;break}
+        // A single-kanji override must not replace the ending of a compound such as 拍手.
+        if(s.startsWith(r[0],pos)&&(!r[3]||!hasKanji(s[pos-1]||''))){hit=r;break}
       }
       if(hit){
         if(buf){parts.push({text:buf});buf=""}
@@ -1710,7 +1712,7 @@ const hasKanji=s=>/[一-鿿㐀-䶿々〆0-9０-９]/.test(s);
 async function furi(line){
   if(!hasKanji(line))return esc(line);
   if(furiCache.has(line))return furiCache.get(line);
-  const k=await getKuro();
+  const {k}=await getKuro();
   const segs=splitJaOverrides(line);
   let h="";
   for(const seg of segs){
@@ -1749,21 +1751,30 @@ function kanaToHepburn(hira){
   }
   return out.replace(/\s+/g," ").replace(/\s+([,、。!?！？…」』])/g,"$1").replace(/([「『（(])\s+/g,"$1").trim();
 }
+function romajiKanaWords(tokens){
+  const words=[];
+  const inflects=token=>token&&(['動詞','形容詞','助動詞'].includes(token.pos)||token.pos_detail_1==='形容動詞語幹');
+  let previous;
+  for(const token of tokens){
+    const {surface_form:text,pos,pos_detail_1:detail,reading}=token;
+    const suffix=pos==='助動詞'||(pos==='動詞'||pos==='形容詞')&&['接尾','非自立'].includes(detail)||
+      pos==='助詞'&&detail==='接続助詞'&&['て','で'].includes(text);
+    const kana=hasKanji(text)&&reading?reading:text;
+    if(suffix&&inflects(previous))words[words.length-1]+=kana;
+    else words.push(kana);
+    previous=token;
+  }
+  return words.join(' ');
+}
 async function roma(line){
   if(!line.trim())return"";
   if(romaCache.has(line))return romaCache.get(line);
-  const k=await getKuro();
-  const segs=splitJaOverrides(line);
-  let hira="";
-  for(const seg of segs){
-    if(seg.fixed)hira+=" "+seg.kana+" ";
-    else{
-      const h=await k.convert(seg.text,{to:"hiragana",mode:"spaced"});
-      hira+=" "+h+" ";
-    }
-  }
+  const {analyzer}=await getKuro();
+  const segs=splitJaOverrides(line),words=[];
+  for(const seg of segs)words.push(seg.fixed?seg.kana:romajiKanaWords(await analyzer.parse(seg.text)));
+  let hira=words.join(' ');
   // Merge sokuon (っ) with following kana so でき なかっ た -> deki nakatta (not nakatsu ta)
-  hira=hira.replace(/っ\s+/g,"っ").replace(/\s+っ/g,"っ").replace(/\s+/g," ").trim();
+  hira=hira.replace(/[っッ]\s+/g,"っ").replace(/\s+[っッ]/g,"っ").replace(/\s+/g," ").trim();
   const r=kanaToHepburn(hira);
   romaCache.set(line,r);return r;
 }
