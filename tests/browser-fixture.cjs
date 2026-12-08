@@ -13,10 +13,10 @@ const qa=`
       {id:'qa-b',title:'太陽與地球',artist:'盧廣仲',lang:'zh',bpm:65,key:'my key',genre:'流行',status:'done',lyrics:'',note:'keep me'}];
     renderHome();document.querySelector('#reviewMetadata').click();
     check(document.querySelector('#metadataReview').open,'preview opens');
-    check(document.querySelector('#metadataPreview').textContent.includes('127'),'preview BPM');
+    check(document.querySelector('#metadataPreview').textContent.includes('BPM 64'),'preview approved half-time BPM');
     check(document.documentElement.scrollWidth<=innerWidth,'no horizontal overflow');
     const before=JSON.stringify(songs);document.querySelector('#applyMetadata').click();
-    check(songs[0].bpm===127&&songs[0].key==='D','apply missing fields');
+    check(songs[0].bpm===64&&songs[0].key==='D','apply missing fields');
     check(songs[1].bpm===65&&songs[1].key==='my key'&&songs[0].status==='practicing','preserve edits and status');
     check(JSON.stringify(JSON.parse(localStorage.getItem(KEY+'.metadata-backup')).songs)===before,'backup before edits');
     check(!document.querySelector('#downloadMetadataBackup').hidden,'backup downloadable');
