@@ -1017,11 +1017,12 @@
     "original_bpm": null,
     "output_bpm": 94,
     "reference_bpm": "94 / 188",
-    "reference_key": "E",
-    "output_key": "E",
-    "assessment": "雲端新增歌曲，自動排程查核補齊。",
+    "reference_key": "Am / C",
+    "output_key": "Am",
+    "assessment": "Vaundy 2019 原點曲（非義大利同名曲）；原曲 BPM 約 188（半速 94）、原調 Am（關係大調 C），已人工核對歌詞與翻譯。",
     "sources": [
-      "https://search.yahoo.co.jp/search?p=pain%20Vaundy%20BPM%20%E5%8E%9F%E6%9B%B2%E3%82%AD%E3%83%BC%20Key"
+      "https://www.ufret.jp/song.php?id=97394",
+      "https://utaten.com/lyric/vaundy/pain/"
     ]
   },
   {
@@ -1029,10 +1030,13 @@
     "artist": "Vaundy",
     "original_bpm": 82,
     "output_bpm": 82,
-    "reference_bpm": "82",
-    "reference_key": "A",
-    "output_key": "A",
-    "assessment": "雲端新增歌曲，自動排程查核補齊。",
-    "sources": []
+    "reference_bpm": "82 / 163",
+    "reference_key": "Am",
+    "output_key": "Am",
+    "assessment": "動畫《國王排名》第二季片頭曲；原曲 BPM 163（半速 82）、原調 Am，已人工核對歌詞（「滾りが」）、注音與翻譯。",
+    "sources": [
+      "https://ja.chordwiki.org/wiki/裸の勇者",
+      "https://utaten.com/lyric/jb22010703/"
+    ]
   }
 ]

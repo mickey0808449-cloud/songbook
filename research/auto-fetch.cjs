@@ -164,24 +164,75 @@ async function translateLinesToZhTW(lines, sourceLang) {
   return out;
 }
 
+function normMatch(s) {
+  return String(s || '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\s\-_'"’‘「」『』()（）\[\]【】.,!?！？・/／…~～]+/g, '');
+}
+
+function artistMatches(expected, actual) {
+  const e = normMatch(expected);
+  const a = normMatch(actual);
+  if (!e) return true;
+  if (!a) return false;
+  if (a === e || a.includes(e) || e.includes(a)) return true;
+  const tokens = String(expected || '').normalize('NFKC').toLowerCase().split(/[\s/&,+・]+/).map(normMatch).filter(t => t.length >= 3);
+  return tokens.length > 0 && tokens.some(t => a.includes(t));
+}
+
+function trackMatches(expected, actual) {
+  const e = normMatch(expected);
+  const a = normMatch(actual);
+  if (!e || !a) return false;
+  return a === e || a.includes(e) || e.includes(a);
+}
+
+function lyricsLanguageValid(text, lang) {
+  const t = String(text || '').trim();
+  if (t.length <= 40) return false;
+  const kanaCount = (t.match(/[\u3040-\u309f\u30a0-\u30ff]/g) || []).length;
+  const cjkCount = (t.match(/[\u4e00-\u9fff]/g) || []).length;
+  const latinCount = (t.match(/[A-Za-z]/g) || []).length;
+  if (lang === 'ja') return kanaCount >= 6;
+  if (lang === 'zh') return cjkCount >= 12 && kanaCount <= Math.max(4, cjkCount * 0.2);
+  if (lang === 'en') return latinCount >= 40 && kanaCount === 0;
+  return true;
+}
+
+function pickValidatedLyricCandidate(list, title, artist, lang) {
+  if (!Array.isArray(list) || !list.length) return '';
+  for (const item of list) {
+    if (!trackMatches(title, item.trackName)) continue;
+    if (!artistMatches(artist, item.artistName)) continue;
+    const raw = (item.plainLyrics && item.plainLyrics.trim())
+      ? item.plainLyrics
+      : (item.syncedLyrics ? item.syncedLyrics.replace(/\[[\d:.]+\]\s*/g, '') : '');
+    if (lyricsLanguageValid(raw, lang)) return raw;
+  }
+  return '';
+}
+
 async function fetchLyricsBilingual(title, artist, lang) {
   const cleanTitle = String(title || '').replace(/\s*[-(-].*$/, '').trim() || title;
-  const queries = [
-    `https://lrclib.net/api/search?track_name=${encodeURIComponent(cleanTitle)}&artist_name=${encodeURIComponent(artist || '')}`,
-    `https://lrclib.net/api/search?q=${encodeURIComponent(cleanTitle + ' ' + (artist || ''))}`,
-    `https://lrclib.net/api/search?q=${encodeURIComponent(cleanTitle)}`
-  ];
+  const queries = artist
+    ? [
+        `https://lrclib.net/api/search?track_name=${encodeURIComponent(cleanTitle)}&artist_name=${encodeURIComponent(artist)}`,
+        `https://lrclib.net/api/search?q=${encodeURIComponent(cleanTitle + ' ' + artist)}`
+      ]
+    : [
+        `https://lrclib.net/api/search?track_name=${encodeURIComponent(cleanTitle)}`,
+        `https://lrclib.net/api/search?q=${encodeURIComponent(cleanTitle)}`
+      ];
   let plain = '';
   for (const url of queries) {
     try {
       const res = await fetch(url);
       if (!res.ok) continue;
       const list = await res.json();
-      if (!Array.isArray(list) || !list.length) continue;
-      const match = list.find(item => item.plainLyrics && item.plainLyrics.trim().length > 40) ||
-                    list.find(item => item.syncedLyrics && item.syncedLyrics.trim().length > 40);
-      if (match) {
-        plain = match.plainLyrics || match.syncedLyrics.replace(/\[[\d:.]+\]\s*/g, '');
+      const candidate = pickValidatedLyricCandidate(list, cleanTitle, artist, lang);
+      if (candidate) {
+        plain = candidate;
         break;
       }
     } catch (_) {}
@@ -434,4 +485,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { fetchItunes, fetchBpmAndKey, fetchLyricsBilingual };
+module.exports = { fetchItunes, fetchBpmAndKey, fetchLyricsBilingual, pickValidatedLyricCandidate, lyricsLanguageValid };

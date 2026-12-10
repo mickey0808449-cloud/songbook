@@ -18,6 +18,10 @@ const words={
   '見に行く':[['見','動詞','自立','ミ'],['に','助詞','格助詞'],['行く','動詞','自立','イク']],
   '拍手を':[['拍手','名詞','一般','ハクシュ'],['を','助詞','格助詞']],
   '学校で':[['学校','名詞','一般','ガッコウ'],['で','助詞','格助詞']],
+  '誰かが':[['誰','名詞','代名詞','ダレ'],['か','助詞','副助詞'],['が','助詞','格助詞']],
+  'を':[['を','助詞','格助詞']],
+  'が':[['が','助詞','格助詞']],
+  'は':[['は','助詞','係助詞']],
 };
 const analyzerFixture={parse:async text=>{assert.ok(words[text],text);return words[text].map(
   ([surface_form,pos,pos_detail_1,reading])=>({surface_form,pos,pos_detail_1,reading}));}};
@@ -36,9 +40,15 @@ async function verify(analyzer,k){
   }
   for(const [text,roman] of Object.entries({'いかれた':'ikareta','知られない':'shirarenai','食べられない':'taberarenai',
     '走っても':'hashitte mo','新しくて':'atarashikute','書きます':'kakimasu','会いたい':'aitai',
-    '見に行く':'mi ni iku','学校で':'gakkou de','拍手を':'hakushu o','400円':'yonhyakuen'})){
+    '見に行く':'mi ni iku','学校で':'gakkou de','拍手を':'hakushu o','400円':'yonhyakuen',
+    '誰かが今涙を':'dare ka ga ima namida o','振り解いて':'furihodoite',
+    '滾りが溢れかえって':'tagiri ga afurekaette','愛しさが':'itoshisa ga',
+    '剣(つるぎ)は':'tsurugi wa','鈍(なまくら)が':'namakura ga',
+    '金(じゅみょう)':'jumyou','誘う':'izanau'})){
     assert.equal(await context.roma(text),roman,text);
   }
+  assert.match(await context.furi('誰かが今涙を'),/<span class="rb"><span class="rt">いま<\/span>今<\/span><span class="rb"><span class="rt">なみだ<\/span>涙<\/span>を/u);
+  assert.match(await context.furi('振り解いて'),/<span class="rb"><span class="rt">ふ<\/span>振<\/span>り<span class="rb"><span class="rt">ほど<\/span>解<\/span>いて/u);
 }
 (async()=>{
   await verify(analyzerFixture,{convert:async text=>text});

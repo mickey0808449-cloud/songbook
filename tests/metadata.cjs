@@ -36,4 +36,14 @@ for(const failing of ['songbook.v1.metadata-backup','songbook.v1']){
 failKey=null;
 run('SEED.splice(0,SEED.length,["same","A","zh","genre A",90,"done"],["same","B","zh","genre B",120,"done"]);songs=[{title:"same",artist:"B",bpm:null,genre:"",status:"practicing"},{title:"same",artist:"A",bpm:65,genre:"",status:"todo"}];mergeSeed()');
 assert.deepEqual(plain(run('songs.map(s=>[s.artist,s.bpm,s.genre,s.status])')),[['B',120,'genre B','practicing'],['A',65,'genre A','todo']]);
-console.log('PASS: audit consistency, original BPM preserved, exact identity, ambiguous duplicates skipped, blank-only merge, user fields preserved, backup ordering, idempotence, quota failure, same-title seed migration');
+// Verify broken auto-fetched lyrics are repaired while custom user lyrics stay untouched
+run('SEED.splice(0,SEED.length,["pain","Vaundy","ja","流行",94,"todo"],["裸の勇者","Vaundy","ja","流行",82,"practicing"]);songs=[{title:"pain",artist:"Vaundy",lang:"ja",bpm:94,key:"E",status:"todo",lyrics:"(Ho vent\'anni, due palle e una parola)"},{title:"裸の勇者",artist:"Vaundy",lang:"ja",bpm:82,key:"A",status:"practicing",lyrics:"誰かが今涙を\\n現在有人在哭\\n\\n飲み込んで 飲み込んでいる\\n吞嚥 吞嚥"}];mergeSeed()');
+assert.ok(run('songs[0].lyrics.includes("人は子をなぜ産むのか")'));
+assert.equal(run('songs[0].key'),'Am');
+assert.ok(run('songs[1].lyrics.includes("滾りが溢れかえって")'));
+assert.equal(run('songs[1].key'),'Am');
+// Verify LRCLIB candidate validation rejects wrong artist / wrong language
+const { pickValidatedLyricCandidate } = require('../research/auto-fetch.cjs');
+assert.equal(pickValidatedLyricCandidate([{ trackName: 'Pain', artistName: 'Baby Gang', plainLyrics: "(Ho vent'anni, due palle e una parola)\n(Soldi su soldi, su soldi, su soldi)\nAmo la musica, amo la zona" }], 'pain', 'Vaundy', 'ja'), '');
+assert.ok(pickValidatedLyricCandidate([{ trackName: 'pain', artistName: 'Vaundy', plainLyrics: '人は子をなぜ産むのか\n一世一代の博打のつもりか\nならば子を育てるのが親の務めか\n維持費は数百数千万の金' }], 'pain', 'Vaundy', 'ja').includes('人は子をなぜ産むのか'));
+console.log('PASS: audit consistency, original BPM preserved, exact identity, ambiguous duplicates skipped, blank-only merge, user fields preserved, backup ordering, idempotence, quota failure, same-title seed migration, broken auto-lyrics repair, LRCLIB validation');
