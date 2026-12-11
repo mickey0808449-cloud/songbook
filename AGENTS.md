@@ -34,7 +34,7 @@ Jen 上歌唱課用的個人歌單網頁。純靜態單一檔案，部署在 Git
 ### SEED（預設歌單）
 每列格式：`[title, artist, lang, genre, bpm, status, note, oldTitle]`
 - `oldTitle`：舊名（錯字修正用），`mergeSeed()` 會把使用者資料中的舊名改成新名。
-- 改 SEED → `DATA_VER` +1（目前是 11）。
+- `SEED` 內建 72 首歌。改 `SEED` 時將 `DATA_VER` 加 1，目前為 15。
 
 ### 載入流程
 `load()` → 讀 localStorage → 舊格式用 `combineOld()` 轉換 → 若存的版本 < `DATA_VER` 就跑 `mergeSeed()` → `save()`。
@@ -75,16 +75,16 @@ html2canvas 1.4.1 + jsPDF 2.5.1（cdnjs）。離螢幕產生 A4 頁面（794×11
 
 字型：Noto Sans/Serif TC & JP、LXGW WenKai TC、Klee One。
 
-## 待辦
+## 內嵌歌單
 
-- 已將 70 首的 BPM（抒情／慢歌採半速拍點，指定搖滾／快歌維持原速）、Key、風格與完整歌詞全數內嵌並補齊，`DATA_VER` 改為 11。
+- 72 首的 BPM（抒情／慢歌採半速拍點，指定搖滾／快歌維持原速）、Key、風格與完整歌詞已內嵌。
 - 逐曲來源與判讀見 `research/核對說明.md`。
 
 ## 查核資料與安全補齊
 
-- `research/bpm-key-audit.json`：70 首逐曲來源、候選值與核准補充值。
-- `research/lyrics.json`：70 首歌詞（日文：中日對照、英文：中英對照、中文：中文）。
-- `research/songs-reviewed.json`：完整 70 首補充檔（含歌詞）。
+- `research/bpm-key-audit.json`：72 首逐曲來源、候選值與核准補充值。
+- `research/lyrics.json`：72 首歌詞（日文：中日對照、英文：中英對照、中文：中文）。
+- `research/songs-reviewed.json`：完整 72 首補充檔（含歌詞）。
 - 網站 `RESEARCH` 內嵌完整參考資料（含歌詞），維持 `index.html` 單檔可用。執行 `node research/update-metadata.cjs` 重建查核文件、補充 JSON 與內嵌資料。
 - 頁面載入時若 `ver < DATA_VER`，`mergeSeed()` 會自動補齊空白的歌手、BPM、Key、風格與歌詞；或由使用者點「補齊歌曲資料」→「補齊空白資料」套用。以歌名＋歌手配對，同名同歌手有重複時跳過。
 - 寫入前以 `songbook.v1.metadata-backup` 留存更新前完整歌單，可下載 JSON；儲存失敗不得改動記憶體歌單。不要自動套用參考值覆蓋既有資料。
@@ -95,10 +95,12 @@ html2canvas 1.4.1 + jsPDF 2.5.1（cdnjs）。離螢幕產生 A4 頁面（794×11
 
 - **網頁自動補齊（`autoEnrichSong` / `autoEnrichAllMissing`）**：
   - 在「待練」分區輸入歌名加入時，前端會自動在背景聯網補齊缺漏的歌手、風格（iTunes API）、BPM 與 Key（Yahoo JP / MusicBrainz / AcousticBrainz，慢歌自動轉半速），以及完整歌詞與繁體中文逐句翻譯（LRCLIB + Google Translate GTX）。
-  - 網頁開啟時、切回分頁時，以及每 10 分鐘定時檢查是否有缺欄位的歌並自動補齊；亦可於「補齊歌曲資料」或歌曲詳細頁手動點擊「自動抓取缺漏資料」。
+  - 網頁開啟後及每 2 分鐘檢查缺漏欄位。手動抓取可在「補齊歌曲資料」點「自動抓取缺漏資料（網路）」，或在顯示設定（⚙︎）點「抓取缺漏資料」。歌曲詳細頁也可單獨抓取該首歌。
 - **GitHub Actions 自動排程（`.github/workflows/auto-update.yml` + `research/auto-fetch.cjs`）**：
-  - 每 6 小時（`0 */6 * * *`）、Push 更新歌單時，或手動觸發 Action 時，自動執行 `node research/auto-fetch.cjs` 掃描 `SEED` 與 `research/songs-reviewed.json` 中缺資料的歌曲，抓齊後自動重建 `index.html` 並透過測試後推回 `main`。
-  - 顯示設定（⚙︎）支援選填 GitHub Token，填寫後在手機或電腦新增／修改歌曲會自動同步至 `research/songs-reviewed.json` 並觸發排程更新。
+  - 每 6 小時（`0 */6 * * *`）、推送歌單相關檔案時，或手動觸發 Action 時，執行 `node research/auto-fetch.cjs` 從 Apps Script 雲端歌單、`SEED` 與 `research/songs-reviewed.json` 補齊缺漏資料。有檔案更新時重建 `index.html`，並嘗試將歌手、BPM、Key、風格等精簡欄位回推 Apps Script 雲端。補齊的歌詞寫入資料檔與重建的網頁。GitHub Actions 通過測試後將檔案變更推回 `main`。
+- **跨裝置同步（`syncFromCloud` / `pushToCloud`）**
+  - 手機和電腦透過同一個 Google Apps Script 網頁應用程式讀寫歌單，使用者免填 GitHub Token。新增、編輯、移動分區、刪除與匯入會先更新本機歌單，再送出同步。
+  - 網頁開啟後、每 2 分鐘及切回分頁時讀取雲端歌單，並合併 `research/songs-reviewed.json` 的補齊資料。也可在顯示設定手動同步。
 
 ## 被 Claude 派工時（2026-12-11）
 本檔「改完直接 push／clasp push／部署」的規則，是 Jen 直接叫 AI 工作時用的。被 Claude 派工（`codex exec`、`agy -p`）時，以 `../jen-knowledge/09-多AI派工與交接.md` 為準：只改本機檔案、跑測試，不 push、不部署、不寫試算表，結果寫成回報。
