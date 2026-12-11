@@ -99,3 +99,6 @@ html2canvas 1.4.1 + jsPDF 2.5.1（cdnjs）。離螢幕產生 A4 頁面（794×11
 - **GitHub Actions 自動排程（`.github/workflows/auto-update.yml` + `research/auto-fetch.cjs`）**：
   - 每 6 小時（`0 */6 * * *`）、Push 更新歌單時，或手動觸發 Action 時，自動執行 `node research/auto-fetch.cjs` 掃描 `SEED` 與 `research/songs-reviewed.json` 中缺資料的歌曲，抓齊後自動重建 `index.html` 並透過測試後推回 `main`。
   - 顯示設定（⚙︎）支援選填 GitHub Token，填寫後在手機或電腦新增／修改歌曲會自動同步至 `research/songs-reviewed.json` 並觸發排程更新。
+
+## 被 Claude 派工時（2026-12-11）
+本檔「改完直接 push／clasp push／部署」的規則，是 Jen 直接叫 AI 工作時用的。被 Claude 派工（`codex exec`、`agy -p`）時，以 `../jen-knowledge/09-多AI派工與交接.md` 為準：只改本機檔案、跑測試，不 push、不部署、不寫試算表，結果寫成回報。
