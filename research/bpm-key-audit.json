@@ -1038,5 +1038,16 @@
       "https://ja.chordwiki.org/wiki/裸の勇者",
       "https://utaten.com/lyric/jb22010703/"
     ]
+  },
+  {
+    "title": "飛び時",
+    "artist": "Vaundy",
+    "original_bpm": 142,
+    "output_bpm": 142,
+    "reference_bpm": "142",
+    "reference_key": "G",
+    "output_key": "G",
+    "assessment": "雲端新增歌曲，自動排程查核補齊。",
+    "sources": []
   }
 ]
