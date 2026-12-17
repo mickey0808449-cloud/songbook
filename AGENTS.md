@@ -58,6 +58,7 @@ Jen 上歌唱課用的個人歌單網頁。純靜態單一檔案，部署在 Git
   - 通用詞加進 `JA_READINGS`（格式 `[原文, 假名, [[漢字, 假名], [送假名, ""]...], 前面是漢字時不套用?]`）。
   - 只有單首歌這樣唱的，在歌詞裡寫成 `漢字(かな)`。
 - 新歌加入後跑 `node research/check-readings.cjs`（需設 `SONGBOOK_TEST_DEPS`，套件裝法見檔頭）。它會列出尚未核過的日文歌的所有讀音，並標出可疑處。逐一核對、修正後，用 `--mark-reviewed "歌名|歌手"` 登記到 `research/readings-reviewed.json`。`--all` 會重列全部。
+- 自動排程：雲端排程「歌單新歌讀音核對」（trig_01M14Wrghs2rf7xdyQJhsd1t，管理頁 https://claude.ai/code/routines/trig_01M14Wrghs2rf7xdyQJhsd1t）每天台北時間 9:00 執行上述流程。有疑問的讀音查 UtaTen 的注音為準，修好後直接推上 main，結果記在下面。
 - 2026-12-17 已核完 36 首。另外依 UtaTen 標示的注音核對了 3 處：ワタリドリ「故郷」唱まち（已修正）、ホログラム「両眼」唱りょうめ、瞳をとじて與幾億光年「抱いて」唱だいて（這兩處原本就標對）。
 
 ## PDF（`exportPDF()` / `pdfLibs()`）
